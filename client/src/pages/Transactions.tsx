@@ -78,6 +78,10 @@ export default function Transactions() {
   const [dateTo, setDateTo] = useState("");
   const [uncatOnly, setUncatOnly] = useState(false);
   const [dupOnly, setDupOnly] = useState(false);
+  // "Data until" lists (popover on desktop, the ⋯ menu on mobile): picking an account filters by it and closes them
+  const [coverageOpen, setCoverageOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const pickAccount = (a: string) => { setAccount(a); setCoverageOpen(false); setMoreOpen(false); };
 
   // Sort / paging / selection
   const [sortField, setSortField] = useState<SortField>("date");
@@ -423,7 +427,7 @@ export default function Transactions() {
               Import CSV
             </button>
             {accountCoverage.length > 0 && (
-              <Popover>
+              <Popover open={coverageOpen} onOpenChange={setCoverageOpen}>
                 <PopoverTrigger asChild>
                   <button
                     className="px-1.5 rounded-r-lg border-l border-border text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
@@ -434,7 +438,7 @@ export default function Transactions() {
                   </button>
                 </PopoverTrigger>
                 <PopoverContent align="end" className="w-72 p-3">
-                  <AccountCoverageList coverage={accountCoverage} />
+                  <AccountCoverageList coverage={accountCoverage} active={account} onPick={pickAccount} />
                 </PopoverContent>
               </Popover>
             )}
@@ -473,7 +477,7 @@ export default function Transactions() {
             <Plus className="w-4 h-4 md:w-3.5 md:h-3.5" />
             Add
           </button>
-          <DropdownMenu>
+          <DropdownMenu open={moreOpen} onOpenChange={setMoreOpen}>
             <DropdownMenuTrigger asChild>
               <button
                 className="md:hidden p-2.5 rounded-lg border border-border hover:bg-accent transition-colors"
@@ -498,7 +502,7 @@ export default function Transactions() {
                 <>
                   <DropdownMenuSeparator />
                   <div className="px-2 py-1.5">
-                    <AccountCoverageList coverage={accountCoverage} />
+                    <AccountCoverageList coverage={accountCoverage} active={account} onPick={pickAccount} />
                   </div>
                 </>
               )}
@@ -1180,16 +1184,24 @@ function SortHeader({ field, sortField, sortDir, onSort, className, alignRight }
   );
 }
 
-/** Latest transaction per account (all years): where to start the next bank export */
-function AccountCoverageList({ coverage }: { coverage: AccountCoverage[] }) {
+/** Latest transaction per account (all years): where to start the next bank export. Each row filters by its account. */
+function AccountCoverageList({ coverage, active, onPick }: { coverage: AccountCoverage[]; active: string; onPick: (account: string) => void }) {
   return (
-    <div className="space-y-1.5">
-      <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Data until</p>
+    <div className="space-y-0.5">
+      <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground pb-1">Data until</p>
       {coverage.map((c) => (
-        <div key={c.account} className="flex items-baseline justify-between gap-3 text-xs">
-          <span className="font-medium text-foreground truncate">{c.account}</span>
+        <button
+          key={c.account}
+          onClick={() => onPick(c.account)}
+          className={cn(
+            "group w-[calc(100%+0.75rem)] flex items-baseline justify-between gap-3 text-xs -mx-1.5 px-1.5 py-1 rounded-md hover:bg-accent transition-colors text-left",
+            c.account === active && "bg-accent"
+          )}
+          title={`Show ${c.account} transactions`}
+        >
+          <span className="font-medium text-foreground truncate group-hover:underline">{c.account}</span>
           <span className="text-muted-foreground tabular-nums whitespace-nowrap">{formatIsoDate(c.to)}</span>
-        </div>
+        </button>
       ))}
       <p className="text-[11px] text-muted-foreground pt-1">Export from your bank from these dates onwards.</p>
     </div>
